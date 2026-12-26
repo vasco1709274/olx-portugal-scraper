@@ -1,0 +1,206 @@
+{
+  "title": "OLX Portugal Scraper Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "query": {
+      "title": "Search Query",
+      "type": "string",
+      "description": "Keyword to search on OLX.pt (e.g. 'apartamento T2', 'iPhone 15', 'BMW 320d', 'programador'). Leave empty to browse all listings in the selected category and region.",
+      "editor": "textfield",
+      "default": "",
+      "prefill": "apartamento T2"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string",
+      "description": "Main OLX Portugal marketplace category to scrape.",
+      "editor": "select",
+      "default": "imoveis",
+      "enum": [
+        "all",
+        "imoveis",
+        "carros-motos-e-barcos",
+        "telemoveis-e-tablets",
+        "tecnologia-e-informatica",
+        "emprego",
+        "servicos",
+        "moveis-casa-e-jardim",
+        "equipamentos-e-ferramentas",
+        "pecas-e-acessorios",
+        "moda",
+        "desporto-e-lazer",
+        "lazer",
+        "agricultura",
+        "bebes-criancas",
+        "animais",
+        "compra-venda"
+      ],
+      "enumTitles": [
+        "All Categories",
+        "Imóveis (Real Estate)",
+        "Carros, Motos e Barcos (Vehicles)",
+        "Telemóveis, Tablets e Smartwatches",
+        "Tecnologia e Informática (Tech)",
+        "Emprego (Jobs)",
+        "Serviços (Services)",
+        "Móveis, Casa e Jardim (Home & Garden)",
+        "Equipamentos e Ferramentas (Equipment & Tools)",
+        "Peças e Acessórios (Auto Parts)",
+        "Moda (Fashion)",
+        "Desporto e Lazer (Sports)",
+        "Lazer (Leisure)",
+        "Agricultura (Agriculture)",
+        "Bebé e Criança (Baby & Kids)",
+        "Animais (Pets)",
+        "Outras Vendas (Other)"
+      ]
+    },
+    "categoryId": {
+      "title": "Custom Category ID (Optional)",
+      "type": "integer",
+      "description": "Optional numeric OLX.pt subcategory ID (overrides the Category dropdown). Useful for targeting any of OLX Portugal's 1,500+ subcategories.",
+      "minimum": 1
+    },
+    "region": {
+      "title": "District / Region",
+      "type": "string",
+      "description": "Filter listings by Portuguese district or island.",
+      "editor": "select",
+      "default": "lisboa",
+      "enum": [
+        "all",
+        "lisboa",
+        "porto",
+        "setubal",
+        "braga",
+        "aveiro",
+        "faro",
+        "coimbra",
+        "leiria",
+        "santarem",
+        "viseu",
+        "viana-do-castelo",
+        "vila-real",
+        "castelo-branco",
+        "evora",
+        "beja",
+        "guarda",
+        "braganca",
+        "portalegre",
+        "ilha-da-madeira",
+        "ilha-de-porto-santo",
+        "ilha-de-sao-miguel",
+        "ilha-terceira",
+        "ilha-do-faial",
+        "ilha-do-pico",
+        "ilha-de-sao-jorge",
+        "ilha-de-santa-maria",
+        "ilha-da-graciosa",
+        "ilha-das-flores",
+        "ilha-do-corvo"
+      ],
+      "enumTitles": [
+        "All of Portugal",
+        "Lisboa",
+        "Porto",
+        "Setúbal",
+        "Braga",
+        "Aveiro",
+        "Faro (Algarve)",
+        "Coimbra",
+        "Leiria",
+        "Santarém",
+        "Viseu",
+        "Viana do Castelo",
+        "Vila Real",
+        "Castelo Branco",
+        "Évora",
+        "Beja",
+        "Guarda",
+        "Bragança",
+        "Portalegre",
+        "Ilha da Madeira",
+        "Ilha de Porto Santo",
+        "Ilha de São Miguel (Açores)",
+        "Ilha Terceira (Açores)",
+        "Ilha do Faial (Açores)",
+        "Ilha do Pico (Açores)",
+        "Ilha de São Jorge (Açores)",
+        "Ilha de Santa Maria (Açores)",
+        "Ilha da Graciosa (Açores)",
+        "Ilha das Flores (Açores)",
+        "Ilha do Corvo (Açores)"
+      ]
+    },
+    "startUrls": {
+      "title": "Direct OLX.pt Search URLs (Optional)",
+      "type": "array",
+      "description": "Optional list of OLX.pt search URLs (e.g. https://www.olx.pt/imoveis/lisboa/q-T2/). When provided, each URL is resolved and scraped in addition to or instead of the form filters.",
+      "editor": "requestListSources",
+      "default": []
+    },
+    "minPrice": {
+      "title": "Minimum Price (EUR)",
+      "type": "number",
+      "description": "Optional minimum price filter in Euros.",
+      "minimum": 0
+    },
+    "maxPrice": {
+      "title": "Maximum Price (EUR)",
+      "type": "number",
+      "description": "Optional maximum price filter in Euros.",
+      "minimum": 0
+    },
+    "ownerType": {
+      "title": "Seller Type",
+      "type": "string",
+      "description": "Filter by private sellers or professional/business accounts.",
+      "editor": "select",
+      "default": "all",
+      "enum": [
+        "all",
+        "private",
+        "business"
+      ],
+      "enumTitles": [
+        "All Sellers",
+        "Private Sellers Only",
+        "Business / Pro Sellers Only"
+      ]
+    },
+    "sortBy": {
+      "title": "Sort Order",
+      "type": "string",
+      "description": "Order in which OLX.pt returns listings.",
+      "editor": "select",
+      "default": "newest",
+      "enum": [
+        "newest",
+        "relevance",
+        "price_asc",
+        "price_desc"
+      ],
+      "enumTitles": [
+        "Newest First",
+        "Most Relevant",
+        "Price: Low to High",
+        "Price: High to Low"
+      ]
+    },
+    "includePromoted": {
+      "title": "Include Promoted / Highlighted Ads",
+      "type": "boolean",
+      "description": "Whether to include top/promoted ads in the output dataset.",
+      "default": true
+    },
+    "maxItems": {
+      "title": "Maximum Listings to Scrape",
+      "type": "integer",
+      "description": "Maximum number of unique listings to extract per run (OLX API returns up to 1,000 results per query/filter combination).",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 5000
+    }
+  }
+}

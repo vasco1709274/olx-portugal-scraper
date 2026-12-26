@@ -1,0 +1,16 @@
+{
+  "actorSpecification": 1,
+  "name": "olx-portugal-scraper",
+  "title": "OLX Portugal Scraper — Real Estate, Cars, Jobs & Classifieds API",
+  "description": "Fast, reliable, zero-proxy OLX.pt scraper extracting Portuguese real estate (Imóveis), cars & motorcycles, smartphones, tech, jobs, and services with EUR prices, seller profiles, GPS coordinates, attributes, and high-res photos.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "python-start"
+  },
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile"
+}

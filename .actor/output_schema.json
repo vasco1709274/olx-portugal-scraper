@@ -1,0 +1,16 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "OLX Portugal Scraper Output",
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "title": "Scraped OLX.pt Listings Dataset",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "runStats": {
+      "type": "string",
+      "title": "Run Statistics",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/RUN_STATS"
+    }
+  }
+}

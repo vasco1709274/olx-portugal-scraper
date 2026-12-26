@@ -1,0 +1,291 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "integer",
+        "title": "OLX Listing ID"
+      },
+      "url": {
+        "type": "string",
+        "title": "Listing URL"
+      },
+      "title": {
+        "type": "string",
+        "title": "Title"
+      },
+      "description": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Description"
+      },
+      "price": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Price (Numeric)"
+      },
+      "currency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Currency"
+      },
+      "price_label": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Formatted Price"
+      },
+      "negotiable": {
+        "type": "boolean",
+        "title": "Negotiable"
+      },
+      "previous_price": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Previous Price"
+      },
+      "category_id": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "title": "Category ID"
+      },
+      "category_type": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Category Type"
+      },
+      "condition": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Condition"
+      },
+      "region": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "District / Region"
+      },
+      "region_id": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "title": "Region ID"
+      },
+      "city": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "City / Parish"
+      },
+      "city_id": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "title": "City ID"
+      },
+      "latitude": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Latitude"
+      },
+      "longitude": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Longitude"
+      },
+      "seller_id": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "title": "Seller ID"
+      },
+      "seller_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Seller Name"
+      },
+      "seller_company": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Company Name"
+      },
+      "is_business": {
+        "type": "boolean",
+        "title": "Business Seller"
+      },
+      "seller_created_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Seller Member Since"
+      },
+      "seller_last_seen": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Seller Last Seen"
+      },
+      "is_promoted": {
+        "type": "boolean",
+        "title": "Promoted Ad"
+      },
+      "is_top_ad": {
+        "type": "boolean",
+        "title": "Top Ad"
+      },
+      "is_urgent": {
+        "type": "boolean",
+        "title": "Urgent"
+      },
+      "has_delivery": {
+        "type": "boolean",
+        "title": "OLX Delivery Available"
+      },
+      "has_phone": {
+        "type": "boolean",
+        "title": "Phone Contact Available"
+      },
+      "attributes": {
+        "type": "object",
+        "title": "Category Attributes"
+      },
+      "thumbnail_url": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Thumbnail URL"
+      },
+      "image_urls": {
+        "type": "array",
+        "title": "All Image URLs"
+      },
+      "image_count": {
+        "type": "integer",
+        "title": "Image Count"
+      },
+      "created_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Created At"
+      },
+      "last_refresh_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Last Refreshed At"
+      },
+      "valid_to_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Valid Until"
+      },
+      "status": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Status"
+      },
+      "scraped_at": {
+        "type": "string",
+        "title": "Scraped At (UTC)"
+      }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Listings Overview",
+      "transformation": {
+        "fields": [
+          "title",
+          "price_label",
+          "region",
+          "city",
+          "condition",
+          "is_business",
+          "seller_name",
+          "created_at",
+          "url"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "title": {
+            "label": "Title",
+            "format": "text"
+          },
+          "price_label": {
+            "label": "Price",
+            "format": "text"
+          },
+          "region": {
+            "label": "Region",
+            "format": "text"
+          },
+          "city": {
+            "label": "City",
+            "format": "text"
+          },
+          "condition": {
+            "label": "Condition",
+            "format": "text"
+          },
+          "is_business": {
+            "label": "Pro Seller",
+            "format": "boolean"
+          },
+          "seller_name": {
+            "label": "Seller",
+            "format": "text"
+          },
+          "created_at": {
+            "label": "Posted",
+            "format": "date"
+          },
+          "url": {
+            "label": "URL",
+            "format": "link"
+          }
+        }
+      }
+    }
+  }
+}

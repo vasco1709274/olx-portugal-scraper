@@ -1,6 +1,6 @@
 # OLX Portugal Scraper — Real Estate, Cars, Jobs & Classifieds API
 
-Extract clean, structured listings from **OLX.pt** (Portugal's #1 online marketplace) in seconds—with **zero browser overhead and zero proxy burn**.
+Extract clean, structured listings from **OLX.pt** (Portugal's #1 online marketplace) in seconds—with **zero browser overhead** and **built-in Apify Residential Proxy support** (Portugal IPs pre-configured for reliable cloud scraping).
 
 Powered directly by OLX Portugal's public JSON API, this Actor delivers fast, reliable, analytics-ready data across all 16 top-level categories (**Imóveis / Real Estate**, **Carros, Motos e Barcos**, **Telemóveis & Tecnologia**, **Emprego**, **Serviços**, **Equipamentos**, and 1,500+ subcategories) and all 29 Portuguese districts & islands.
 
@@ -8,7 +8,7 @@ Powered directly by OLX Portugal's public JSON API, this Actor delivers fast, re
 
 ## Why Use This Scraper?
 
-- **Blazing Fast & Zero Proxies Required:** Pure async HTTP JSON extraction—no Playwright, no headless Chrome, no residential proxy burn.
+- **Blazing Fast, with Built-in Apify Residential Proxy Support:** Pure async HTTP JSON extraction—no Playwright and no headless Chrome. OLX.pt blocks cloud datacenter IPs, so on Apify Cloud the Actor uses Apify Proxy with Residential Portugal IPs by default and automatically rotates to a fresh IP if OLX.pt returns HTTP 403 or 429. For local runs you can set `proxyConfiguration` to `{"useApifyProxy": false}` to send direct requests.
 - **Full Structured Data:** Numeric EUR prices, negotiability & price drops, category-specific attributes (bedrooms, area, mileage, fuel, storage, condition), seller profiles (private vs. professional/business), GPS coordinates, and direct high-resolution photo URLs.
 - **Flexible Filtering:** Filter by keyword, category, custom subcategory ID, Portuguese district/island, min/max EUR price, private vs. business sellers, sort order, or paste direct OLX.pt search URLs.
 - **Automation-Ready:** Export directly to JSON, CSV, Excel, Google Sheets, n8n, Make, Zapier, or webhooks.

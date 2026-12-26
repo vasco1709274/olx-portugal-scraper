@@ -201,6 +201,26 @@
       "default": 50,
       "minimum": 1,
       "maximum": 5000
+    },
+    "proxyConfiguration": {
+      "editor": "proxy",
+      "type": "object",
+      "title": "Proxy configuration",
+      "description": "OLX.pt blocks cloud datacenter IPs. Use Apify Proxy (Residential, Portugal recommended) for reliable cloud runs.",
+      "default": {
+        "useApifyProxy": true,
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "apifyProxyCountry": "PT"
+      },
+      "prefill": {
+        "useApifyProxy": true,
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "apifyProxyCountry": "PT"
+      }
     }
   }
 }

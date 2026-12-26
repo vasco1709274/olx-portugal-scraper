@@ -1,4 +1,4 @@
-"""OLX Portugal Scraper — Fast, zero-proxy Apify Actor powered by OLX.pt public JSON API."""
+"""OLX Portugal Scraper — Fast Apify Actor powered by OLX.pt public JSON API, with Apify Residential Proxy support."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
 from apify import Actor
+from curl_cffi.requests import AsyncSession as CurlAsyncSession
+from curl_cffi.requests.exceptions import RequestException as CurlRequestException
 
 API_BASE = "https://www.olx.pt/api/v1/offers/"
 PAGE_SIZE = 40
@@ -82,6 +84,18 @@ DEFAULT_HEADERS = {
     ),
     "Accept": "application/json",
     "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+    "Referer": "https://www.olx.pt/",
+    "Origin": "https://www.olx.pt",
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
+}
+
+# Used on Apify Cloud when the run input does not include "proxyConfiguration".
+DEFAULT_CLOUD_PROXY: dict[str, Any] = {
+    "useApifyProxy": True,
+    "apifyProxyGroups": ["RESIDENTIAL"],
+    "apifyProxyCountry": "PT",
 }
 
 _BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
@@ -234,32 +248,148 @@ def parse_start_url(url: str) -> dict[str, Any]:
     return params
 
 
+class HttpSession:
+    """Holds the active HTTP clients and rotates the proxy IP when OLX.pt blocks a request.
+
+    OLX.pt (CloudFront) rejects the TLS fingerprint of plain Python HTTP clients such as
+    httpx with HTTP 403, even from residential IPs. Requests are therefore sent with
+    curl_cffi, which uses a browser-compatible TLS fingerprint. An httpx.AsyncClient is
+    kept as a fallback in case curl_cffi itself fails at the transport level.
+    """
+
+    def __init__(self, proxy_config: Any | None) -> None:
+        self.proxy_config = proxy_config
+        self.proxy_url: str | None = None
+        self.client: httpx.AsyncClient | None = None
+        self.curl: CurlAsyncSession | None = None
+
+    async def _build_clients(self) -> None:
+        timeout = 30.0 if self.proxy_config is not None else 20.0
+        self.proxy_url = None
+        if self.proxy_config is not None:
+            self.proxy_url = await self.proxy_config.new_url()
+
+        httpx_kwargs: dict[str, Any] = {
+            "headers": DEFAULT_HEADERS,
+            "timeout": httpx.Timeout(timeout),
+            "follow_redirects": True,
+        }
+        curl_kwargs: dict[str, Any] = {
+            "headers": DEFAULT_HEADERS,
+            "timeout": timeout,
+            "allow_redirects": True,
+            "impersonate": "chrome",
+        }
+        if self.proxy_url:
+            # httpx >= 0.26 and curl_cffi both use the singular "proxy=" argument.
+            httpx_kwargs["proxy"] = self.proxy_url
+            curl_kwargs["proxy"] = self.proxy_url
+        self.client = httpx.AsyncClient(**httpx_kwargs)
+        self.curl = CurlAsyncSession(**curl_kwargs)
+
+    async def _close_clients(self) -> None:
+        if self.curl is not None:
+            await self.curl.close()
+            self.curl = None
+        if self.client is not None:
+            await self.client.aclose()
+            self.client = None
+
+    async def open(self) -> None:
+        await self._build_clients()
+
+    async def rotate(self) -> None:
+        """Switch to a fresh proxy URL with fresh HTTP clients (no-op without a proxy)."""
+        if self.proxy_config is None:
+            return
+        await self._close_clients()
+        await self._build_clients()
+        Actor.log.info("Rotated to a fresh proxy session.")
+
+    async def get(self, url: str, params: dict[str, Any]) -> Any:
+        """GET a URL, preferring curl_cffi and falling back to httpx on transport errors."""
+        assert self.curl is not None and self.client is not None
+        try:
+            return await self.curl.get(url, params=params)
+        except CurlRequestException as exc:
+            Actor.log.warning(
+                f"curl_cffi request failed ({type(exc).__name__}: {exc}); falling back to httpx."
+            )
+            return await self.client.get(url, params=params)
+
+    async def aclose(self) -> None:
+        await self._close_clients()
+
+
 async def fetch_page(
-    client: httpx.AsyncClient,
+    session: HttpSession,
     params: dict[str, Any],
-    max_retries: int = 4,
+    max_retries: int = 6,
 ) -> dict[str, Any]:
-    """Fetch one page from OLX.pt API with exponential backoff on transient errors."""
+    """Fetch one page from OLX.pt API with exponential backoff, rotating proxy on 403/429."""
     last_err: Exception | None = None
     for attempt in range(max_retries):
+        wait = min(1.5 * (2**attempt), 15.0)
         try:
-            resp = await client.get(API_BASE, params=params)
+            assert session.client is not None
+            resp = await session.get(API_BASE, params=params)
             if resp.status_code == 200:
                 return resp.json()
-            if resp.status_code in (429, 500, 502, 503, 504):
-                wait = 1.5 * (2**attempt)
+            if resp.status_code in (403, 429):
+                last_err = RuntimeError(f"HTTP {resp.status_code}")
+                if session.proxy_config is not None:
+                    Actor.log.warning(
+                        f"OLX API returned HTTP {resp.status_code}; rotating proxy and retrying in {wait:.1f}s..."
+                    )
+                    await session.rotate()
+                else:
+                    Actor.log.warning(
+                        f"OLX API returned HTTP {resp.status_code}; retrying in {wait:.1f}s..."
+                    )
+                await asyncio.sleep(wait)
+                continue
+            if resp.status_code in (500, 502, 503, 504):
                 Actor.log.warning(
                     f"OLX API returned HTTP {resp.status_code}; retrying in {wait:.1f}s..."
                 )
                 await asyncio.sleep(wait)
                 continue
             resp.raise_for_status()
-        except (httpx.HTTPError, ValueError) as exc:
+        except (httpx.HTTPError, CurlRequestException, ValueError) as exc:
             last_err = exc
-            wait = 1.5 * (2**attempt)
-            Actor.log.warning(f"Request error ({exc}); retrying in {wait:.1f}s...")
+            Actor.log.warning(f"Request error ({type(exc).__name__}: {exc}); retrying in {wait:.1f}s...")
+            # Proxy/connection failures: try a fresh proxy IP on the next attempt.
+            if session.proxy_config is not None and isinstance(
+                exc, (httpx.TransportError, CurlRequestException)
+            ):
+                try:
+                    await session.rotate()
+                except Exception as rot_exc:  # noqa: BLE001
+                    Actor.log.warning(f"Proxy rotation failed: {rot_exc}")
             await asyncio.sleep(wait)
     raise RuntimeError(f"Failed to fetch OLX API after {max_retries} attempts: {last_err}")
+
+
+async def setup_proxy(actor_input: dict[str, Any]) -> Any | None:
+    """Create an Apify Proxy configuration from input, defaulting to Residential PT on Apify Cloud."""
+    proxy_input = actor_input.get("proxyConfiguration")
+    if proxy_input is None and Actor.is_at_home():
+        proxy_input = dict(DEFAULT_CLOUD_PROXY)
+        Actor.log.info(
+            "No proxyConfiguration in input; defaulting to Apify Residential Proxy (Portugal) on Apify Cloud."
+        )
+    if not proxy_input:
+        return None
+    if not isinstance(proxy_input, dict):
+        Actor.log.warning("proxyConfiguration must be an object; ignoring it and using direct requests.")
+        return None
+    try:
+        return await Actor.create_proxy_configuration(actor_proxy_input=proxy_input)
+    except Exception as exc:  # noqa: BLE001
+        if Actor.is_at_home():
+            raise
+        Actor.log.warning(f"Could not set up proxy ({exc}); falling back to direct requests.")
+        return None
 
 
 def build_jobs(actor_input: dict[str, Any]) -> list[dict[str, Any]]:
@@ -316,10 +446,15 @@ async def main() -> None:
         max_items = max(1, min(int(actor_input.get("maxItems", 50)), 5000))
         include_promoted = bool(actor_input.get("includePromoted", True))
         jobs = build_jobs(actor_input)
+        proxy_config = await setup_proxy(actor_input)
 
         Actor.log.info(
-            f"Starting OLX Portugal Scraper | jobs={len(jobs)} | maxItems={max_items} | includePromoted={include_promoted}"
+            f"Starting OLX Portugal Scraper | jobs={len(jobs)} | maxItems={max_items} | includePromoted={include_promoted} | proxy={'on' if proxy_config is not None else 'off'}"
         )
+        if proxy_config is not None:
+            Actor.log.info("Using proxy for OLX.pt requests.")
+        else:
+            Actor.log.info("Proxy disabled; sending direct requests to OLX.pt.")
 
         seen_ids: set[int] = set()
         total_pushed = 0
@@ -327,11 +462,9 @@ async def main() -> None:
         visible_totals: list[int] = []
         scraped_at = datetime.now(timezone.utc).isoformat()
 
-        async with httpx.AsyncClient(
-            headers=DEFAULT_HEADERS,
-            timeout=httpx.Timeout(20.0),
-            follow_redirects=True,
-        ) as client:
+        session = HttpSession(proxy_config)
+        await session.open()
+        try:
             for job_idx, base_params in enumerate(jobs, start=1):
                 if total_pushed >= max_items:
                     break
@@ -344,7 +477,7 @@ async def main() -> None:
                     limit = min(PAGE_SIZE, remaining)
                     req_params = {**base_params, "offset": offset, "limit": limit}
 
-                    payload = await fetch_page(client, req_params)
+                    payload = await fetch_page(session, req_params)
                     pages_fetched += 1
 
                     metadata = payload.get("metadata") or {}
@@ -381,6 +514,8 @@ async def main() -> None:
 
                     offset += PAGE_SIZE
                     await asyncio.sleep(0.25)
+        finally:
+            await session.aclose()
 
         run_stats = {
             "total_listings_scraped": total_pushed,
